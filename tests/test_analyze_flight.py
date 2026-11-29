@@ -263,6 +263,30 @@ def test_browser_analyzer_plots_throttle_in_microseconds():
     assert "thrPct" not in text
 
 
+def test_browser_analyzer_charts_all_six_servo_channels():
+    # The in-browser servo chart used to plot only throttle/aileron/
+    # elevator even though rudder, flaps and aux are decoded from the log
+    # and shown live in the channel table. All six channels must reach
+    # the chart, matching the Python dashboard.
+    text = FIRMWARE.read_text()
+    m = re.search(r'drawChart\("servosSvg", plotData, \[(.*?)\], 0, 2100',
+                  text, re.S)
+    assert m, "in-browser servo chart not found in firmware sketch"
+    series = m.group(1)
+    for key in ("thr", "ail", "ele", "rud", "flp", "aux"):
+        assert f'key: "{key}"' in series
+
+
+def test_chart_tooltip_box_sizes_to_series_count():
+    # The hover tooltip box was a fixed 70px: with six servo series the
+    # tooltip holds up to 8 lines (time + 6 values + FAILSAFE) and the
+    # last rows were clipped. Its height must now derive from the line
+    # count instead of a constant.
+    text = FIRMWARE.read_text()
+    assert 'hoverBox.setAttribute("height"' in text
+    assert "seriesList.length" in text
+
+
 def test_main_end_to_end_with_mock_log(tmp_path, monkeypatch):
     # Exercise the whole CLI path: -i mock log -> JSON + HTML dashboard.
     monkeypatch.chdir(tmp_path)

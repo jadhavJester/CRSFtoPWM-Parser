@@ -513,7 +513,7 @@ const char INDEX_HTML[] PROGMEM = R"HTMLPAGE(
       </div>
       
       <div class="chart-container">
-        <h4>Control Inputs (Throttle/Aileron/Elevator)</h4>
+        <h4>Control Inputs (Throttle/Aileron/Elevator/Rudder/Flaps/Aux)</h4>
         <svg id="servosSvg" viewBox="0 0 1000 220"></svg>
       </div>
       
@@ -708,7 +708,13 @@ function drawChart(svgId, data, seriesList, minVal, maxVal, title, units, drawFa
       txt += `<tspan x="6" dy="12" fill="#ef4444" font-weight="bold">FAILSAFE</tspan>`;
     }
     hoverText.innerHTML = txt;
-    
+
+    // Size the tooltip box to the lines it actually holds: with six servo
+    // series (time + 6 values + an optional FAILSAFE line) the fixed
+    // 70px box clipped the last rows.
+    const tipLines = 1 + seriesList.length + (d.failsafe ? 1 : 0);
+    hoverBox.setAttribute("height", 12 * tipLines + 14);
+
     let boxX = snapX + 10;
     if (boxX + 130 > width - paddingRight) {
       boxX = snapX - 140;
@@ -843,7 +849,10 @@ async function analyzeFlightLog() {
     drawChart("servosSvg", plotData, [
       { key: "thr", name: "Throttle (us)", color: "#38bdf8" },
       { key: "ail", name: "Aileron (us)", color: "#22c55e", width: 1 },
-      { key: "ele", name: "Elevator (us)", color: "#f59e0b", width: 1 }
+      { key: "ele", name: "Elevator (us)", color: "#f59e0b", width: 1 },
+      { key: "rud", name: "Rudder (us)", color: "#ef4444", width: 1 },
+      { key: "flp", name: "Flaps (us)", color: "#a78bfa", width: 1 },
+      { key: "aux", name: "Aux (us)", color: "#f472b6", width: 1 }
     ], 0, 2100, "Control Inputs", "");
     
     drawChart("forcesSvg", plotData, [
