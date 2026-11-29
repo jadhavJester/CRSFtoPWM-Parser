@@ -150,7 +150,7 @@ def calculate_analytics(records):
     duration_sec = duration_ms / 1000.0
     
     # Throttle stats (typically 988us to 2012us)
-    throttles_pct = [throttle_to_pct(t) for t in [r["throttle"] for r in records]]
+    throttles_pct = [throttle_to_pct(r["throttle"]) for r in records]
     
     avg_throttle = sum(throttles_pct) / len(throttles_pct)
     max_throttle = max(throttles_pct)
