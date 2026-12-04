@@ -287,6 +287,22 @@ def test_chart_tooltip_box_sizes_to_series_count():
     assert "seriesList.length" in text
 
 
+def test_chart_tooltip_text_follows_tooltip_box():
+    # Regression: every tooltip line is a <tspan> whose x is an absolute
+    # SVG coordinate, not an offset from its <text> element — so a fixed
+    # x="6" pinned the text to the chart's left edge while the tooltip
+    # box followed the cursor. Each line must use the box's computed x.
+    text = FIRMWARE.read_text()
+    m = re.search(r'overlay\.addEventListener\("mousemove".*?'
+                  r'hover\.setAttribute\("opacity", "1"\);', text, re.S)
+    assert m, "chart hover handler not found in firmware sketch"
+    body = m.group(0)
+    assert 'x="6"' not in body
+    assert body.count('tspan x="${textX}"') == 3
+    # The box position must be computed before the tooltip text is built.
+    assert body.index("let boxX") < body.index("let txt")
+
+
 def test_main_end_to_end_with_mock_log(tmp_path, monkeypatch):
     # Exercise the whole CLI path: -i mock log -> JSON + HTML dashboard.
     monkeypatch.chdir(tmp_path)

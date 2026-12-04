@@ -698,14 +698,24 @@ function drawChart(svgId, data, seriesList, minVal, maxVal, title, units, drawFa
     
     hoverLine.setAttribute("x1", snapX);
     hoverLine.setAttribute("x2", snapX);
-    
-    let txt = `<tspan x="6" dy="12" font-weight="bold" fill="#7a889b">Time: ${(d.time/1000).toFixed(2)}s</tspan>`;
+
+    // Place the tooltip box first: a tspan's x is an absolute SVG
+    // coordinate, not an offset from its <text> element, so the lines
+    // must use the box's own x — a hardcoded 6 pinned every line to the
+    // chart's left edge while the box followed the cursor.
+    let boxX = snapX + 10;
+    if (boxX + 130 > width - paddingRight) {
+      boxX = snapX - 140;
+    }
+    const textX = boxX + 6;
+
+    let txt = `<tspan x="${textX}" dy="12" font-weight="bold" fill="#7a889b">Time: ${(d.time/1000).toFixed(2)}s</tspan>`;
     seriesList.forEach((series) => {
       const val = d[series.key];
-      txt += `<tspan x="6" dy="12" fill="${series.color}">${series.name}: ${val.toFixed(1)}${units}</tspan>`;
+      txt += `<tspan x="${textX}" dy="12" fill="${series.color}">${series.name}: ${val.toFixed(1)}${units}</tspan>`;
     });
     if (d.failsafe) {
-      txt += `<tspan x="6" dy="12" fill="#ef4444" font-weight="bold">FAILSAFE</tspan>`;
+      txt += `<tspan x="${textX}" dy="12" fill="#ef4444" font-weight="bold">FAILSAFE</tspan>`;
     }
     hoverText.innerHTML = txt;
 
@@ -715,13 +725,9 @@ function drawChart(svgId, data, seriesList, minVal, maxVal, title, units, drawFa
     const tipLines = 1 + seriesList.length + (d.failsafe ? 1 : 0);
     hoverBox.setAttribute("height", 12 * tipLines + 14);
 
-    let boxX = snapX + 10;
-    if (boxX + 130 > width - paddingRight) {
-      boxX = snapX - 140;
-    }
     hoverBox.setAttribute("x", boxX);
     hoverBox.setAttribute("y", paddingTop + 10);
-    hoverText.setAttribute("x", boxX + 6);
+    hoverText.setAttribute("x", textX);
     hoverText.setAttribute("y", paddingTop + 10);
     
     hover.setAttribute("opacity", "1");
