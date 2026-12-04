@@ -10,7 +10,7 @@ This project is a high-performance **TBS Crossfire (CRSF) to PWM converter** bui
 * **PWM Generation:** Outputs up to 6 high-resolution PWM signals to drive standard RC servos and ESCs.
 * **IMU Attitude Estimation:** Computes real-time roll and pitch angles at high frequency using an MPU6050 accelerometer/gyroscope.
 * **Automatic Flight Logger:** 
-  * Automatically detects flight phases. Logging starts when the receiver is active and either the throttle is raised (>5%) or the AUX arm switch (CH6) is flipped high.
+  * Automatically detects flight phases. Logging starts when the receiver is active and either the throttle is raised (>6%, ~1050 µs) or the AUX arm switch (CH6) is flipped high.
   * Auto-stops logging and closes the file if the connection goes into failsafe or inputs remain idle for more than 5 seconds.
   * Implements RAM buffering to write data in 330-byte chunks to protect SPI flash life and prevent latency.
 * **Native In-Browser Analysis (100% Offline):** 
