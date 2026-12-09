@@ -253,7 +253,9 @@ def downsample_data(data, max_points=1200):
 
 def generate_html_dashboard(records, kpis, output_path):
     """Generate a premium interactive ground-station style HTML report."""
-    
+    if not records:
+        raise ValueError("cannot build a dashboard from zero flight records")
+
     # Downsample points for visualization
     ds_records = downsample_data(records)
     

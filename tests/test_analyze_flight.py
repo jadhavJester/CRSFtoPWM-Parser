@@ -402,6 +402,13 @@ def test_main_end_to_end_with_mock_log(tmp_path, monkeypatch):
     assert "2400 recorded data points" in html
 
 
+def test_dashboard_rejects_empty_records(tmp_path):
+    # An empty record list used to fail inside the dashboard builder with
+    # a bare IndexError on records[0]; it must fail loudly up front.
+    with pytest.raises(ValueError, match="zero flight records"):
+        af.generate_html_dashboard([], {}, str(tmp_path / "dash.html"))
+
+
 def test_dashboard_failsafe_uses_dedicated_axis(tmp_path):
     # Regression: failsafe markers must stay off the G-force y-axis. They
     # used to be plotted as 100 on the shared axis, which stretched the
