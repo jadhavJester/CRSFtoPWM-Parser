@@ -179,6 +179,46 @@ def test_maneuver_time_falls_back_for_single_record():
     assert kpi["bank_seconds"] == pytest.approx(0.05)
 
 
+def _vibration_recs(delta_g, count=10):
+    # Alternate the G-force by delta_g each sample so the mean |delta G|
+    # between consecutive samples is exactly delta_g.
+    return [
+        {"timestamp_ms": i * 50, "roll": 0.0, "pitch": 0.0,
+         "g_force": 1.0 + (delta_g if i % 2 else 0.0),
+         "throttle": 1500, "failsafe": False}
+        for i in range(count)
+    ]
+
+
+def test_vibration_fair_band():
+    # Mean |delta G| of 0.18 sits in the 0.12-0.25 band.
+    kpi = af.calculate_analytics(_vibration_recs(0.18))
+    assert kpi["vibration_level"] == pytest.approx(0.18)
+    assert kpi["vibration_score"] == "Fair (Vibration present)"
+    assert kpi["vibration_color"] == "amber"
+
+
+def test_vibration_warning_band():
+    # Mean |delta G| of 0.30 is above the 0.25 severe threshold.
+    kpi = af.calculate_analytics(_vibration_recs(0.30))
+    assert kpi["vibration_level"] == pytest.approx(0.30)
+    assert kpi["vibration_score"] == "Warning (Severe - check balance)"
+    assert kpi["vibration_color"] == "rose"
+
+
+def test_failsafe_duration_when_flight_ends_in_failsafe():
+    # A failsafe that is still active at the last record must count up to
+    # that record's timestamp instead of being dropped.
+    recs = [
+        {"timestamp_ms": i * 50, "roll": 0.0, "pitch": 0.0, "g_force": 1.0,
+         "throttle": 1500, "failsafe": i >= 2}
+        for i in range(4)
+    ]
+    kpi = af.calculate_analytics(recs)
+    assert kpi["failsafe_events"] == 1
+    assert kpi["failsafe_total_duration_sec"] == pytest.approx(0.05)
+
+
 def test_main_exits_when_json_write_fails(tmp_path, monkeypatch):
     # A JSON export failure used to print an error and carry on building
     # the dashboard with exit code 0. Point -o at a directory to force
