@@ -233,6 +233,48 @@ def test_main_exits_when_json_write_fails(tmp_path, monkeypatch):
     assert not (tmp_path / "out.html").exists()
 
 
+def test_main_exits_when_download_fails(tmp_path, monkeypatch):
+    # With no -i flag a failed WiFi download must exit non-zero instead
+    # of continuing with a missing log file.
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["analyze_flight.py", "--no-open"])
+    monkeypatch.setattr(af, "download_log", lambda url, path: False)
+    with pytest.raises(SystemExit) as exc:
+        af.main()
+    assert exc.value.code == 1
+
+
+def test_main_exits_when_log_has_no_records(tmp_path, monkeypatch):
+    # An empty log file parses to zero records: the run must exit
+    # non-zero before writing any JSON or HTML output.
+    empty = tmp_path / "empty.bin"
+    empty.write_bytes(b"")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["analyze_flight.py", "-i", str(empty),
+                                     "-o", "out.json", "-d", "out.html",
+                                     "--no-open"])
+    with pytest.raises(SystemExit) as exc:
+        af.main()
+    assert exc.value.code == 1
+    assert not (tmp_path / "out.json").exists()
+    assert not (tmp_path / "out.html").exists()
+
+
+def test_main_opens_dashboard_by_default(tmp_path, monkeypatch):
+    # Without --no-open the generated dashboard must be opened in the
+    # browser; pin the file:// URL so a wrong path fails here.
+    import webbrowser as _wb
+
+    opened = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr("sys.argv", ["analyze_flight.py", "-i", str(MOCK_LOG),
+                                     "-o", "out.json", "-d", "out.html"])
+    monkeypatch.setattr(_wb, "open", lambda url: opened.append(url))
+    af.main()
+    assert (tmp_path / "out.html").exists()
+    assert opened == [f"file://{tmp_path / 'out.html'}"]
+
+
 def test_download_log_round_trip(tmp_path):
     # download_log is the only untested path in the analyzer: serve the
     # mock log from a local stdlib HTTP server and check the bytes land
